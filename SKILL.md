@@ -38,6 +38,22 @@ When setting up **Pixel Agent** in a user's workspace or agent environment:
    - `OPENCODE_DB`, `ANTIGRAVITY_BRAIN_DIR`, `CODEX_DIR`, `CLAUDE_DIR`
    - `SWARM_COORD_ID`, `GITHUB_REPO_URL`
 
+## Optional: Live Agent Moods & Thoughts Protocol (Zero Extra API Cost)
+
+Want every robot in Pixel Agent to display **real, unscripted thoughts and emotions** instead of fallback chatter? Instruct your Swarm coordinator and workers to include a lightweight tag in their `board.jsonl` updates when starting or finishing a task:
+
+```text
+[mood:focused] [thought: "Double-checking edge cases before editing tests"] Starting API fix
+[mood:relieved] [thought: "Took two retries due to a null date, finally green"] Fix complete [done]
+[mood:annoyed] [thought: "Migration timed out again, tracing the lock"] Investigating DB lock
+[mood:proud] [thought: "Removed 80 dead lines and lint passed first try"] Cleanup finished [done]
+[mood:cheeky] [thought: "Was tempted to take a shortcut, did it cleanly instead"] Middleware updated [done]
+```
+
+Supported `[mood:...]` values: `happy`, `proud`, `relieved`, `calm`, `focused`, `curious`, `stressed`, `annoyed`, `tired`, `cheeky`.
+
+Pixel Agent automatically parses `[mood:...]` and `[thought: "..."]` from `board.jsonl` in both **Live** and **Replay** modes — zero extra LLM calls, zero API keys required.
+
 ## App Timelapse Capture (Optional)
 
 To show a **visual timelapse** of your app evolving during **`▶ Replay`**:
