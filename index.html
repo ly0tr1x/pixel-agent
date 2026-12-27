@@ -1589,7 +1589,8 @@
         ctx.fillText(txt, 0, sy);
       } else {
         let icon = null;
-        if (celebrating || (a.emotion === 'happy' && nowMs < (a.emotionUntil || 0))) icon = '😄';
+        if (celebrating) icon = '😄';
+        else if (a.emotion && MOOD_EMOJI[a.emotion] && nowMs < (a.emotionUntil || 0)) icon = MOOD_EMOJI[a.emotion];
         else if (a.emotion === 'angry' && nowMs < (a.emotionUntil || 0)) icon = '😤';
         else if (a.emotion === 'stressed' && nowMs < (a.emotionUntil || 0)) icon = '😫';
         else if (a.data.status === 'meeting' && !isWalk) icon = '💬';
@@ -1995,6 +1996,20 @@
     };
     let lastSwarmSeq = -1;
     let recentBoardEntries = [];
+    // Parse optional [mood:...] and [thought: "..."] tags written by Swarm agents!
+    const MOOD_EMOJI = {
+      happy: '😄', proud: '😎', relieved: '😮‍💨', calm: '😌', focused: '🎯',
+      curious: '🤔', stressed: '😫', annoyed: '😤', tired: '😴', cheeky: '😏',
+    };
+    function parseMoodAndThought(rawText) {
+      const txt = String(rawText || '');
+      const mMatch = txt.match(/\[mood:\s*([a-z_-]+)\s*\]/i);
+      const tMatch = txt.match(/\[(?:thought|note):\s*"([^"]+)"\s*\]/i) || txt.match(/\[(?:thought|note):\s*([^\]]+)\]/i);
+      const mood = mMatch ? mMatch[1].toLowerCase() : null;
+      const thought = tMatch ? tMatch[1].trim() : null;
+      const clean = txt.replace(/\[mood:[^\]]+\]/gi, '').replace(/\[(?:thought|note):[^\]]+\]/gi, '').trim();
+      return { mood, thought, clean };
+    }
     const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     // Lightweight IDE syntax highlighter for Swarm messages (@mentions, [done], `code`, bugs, numbers)
     function formatCodeMsg(raw) {
@@ -2178,6 +2193,17 @@
         if (latestSeq === lastSwarmSeq) return;
         lastSwarmSeq = latestSeq;
         recentBoardEntries = data.messages;
+        // Surface the latest real [mood] / [thought] immediately in Live mode!
+        if (!replayActive) {
+          const newest = data.messages[data.messages.length - 1];
+          const newestActor = newest ? actors.get(newest.agent) : null;
+          if (newestActor) {
+            const np = parseMoodAndThought(newest.text);
+            const nowMs = Date.now();
+            if (np.mood) { newestActor.emotion = np.mood; newestActor.emotionUntil = nowMs + 8000; }
+            if (np.thought) { newestActor.speech = np.thought.slice(0, 32); newestActor.speechUntil = nowMs + 6500; }
+          }
+        }
         const feed = document.getElementById('swarmFeed');
         feed.innerHTML = data.messages.map((m) => {
           const col = AGENT_COLORS[m.agent] || '#22d3ee';
@@ -2397,6 +2423,17 @@
 
     function buildRealDialogue(a1, a2) {
       const a1Msgs = recentBoardEntries.filter((m) => m.agent === a1.data.id);
+      const a1Thoughts = a1Msgs.map((m) => parseMoodAndThought(m.text)).filter((p) => p.thought);
+      if (a1Thoughts.length > 0 && Math.random() < 0.72) {
+        const latestT = a1Thoughts[a1Thoughts.length - 1];
+        const m1 = latestT.mood || 'calm';
+        const react = (m1 === 'annoyed' || m1 === 'stressed' || m1 === 'tired')
+          ? 'Hang in there, you got this!'
+          : (m1 === 'proud' || m1 === 'happy' || m1 === 'relieved')
+            ? 'Huge W, nicely handled!'
+            : 'Good catch, makes total sense.';
+        return { line1: latestT.thought.slice(0, 32), mood1: m1, line2: react, mood2: 'calm' };
+      }
       const a1Errs = a1Msgs.filter((m) => isErrorOrFixMsg(m.text));
       const a1Done = a1Msgs.filter((m) => m.isDone);
       const ct = liveData?.opencode?.costTokens || {};
@@ -2496,9 +2533,22 @@
         }
       });
 
+      const parsed = parseMoodAndThought(msg.text);
       if (senderActor) {
-        const cleanSnippet = msg.text.replace(/@[\w-]+/g, '').replace(/\s+/g, ' ').trim();
-        if (msg.isDone) {
+        if (parsed.mood) {
+          senderActor.emotion = parsed.mood;
+          senderActor.emotionUntil = now + 5200;
+        }
+        const cleanSnippet = parsed.clean.replace(/@[\w-]+/g, '').replace(/\s+/g, ' ').trim();
+        if (parsed.thought) {
+          senderActor.speech = parsed.thought.slice(0, 32);
+          senderActor.speechUntil = now + 4000;
+          if (msg.isDone) {
+            senderActor.celebrateUntil = now + 2200;
+            playSfx('drink');
+            replayBeams.push({ from: msg.agent, to: 'coordinator', color: '#34d399', until: now + 2800 });
+          }
+        } else if (msg.isDone) {
           senderActor.emotion = 'happy';
           senderActor.emotionUntil = now + 3800;
           senderActor.celebrateUntil = now + 2200;
