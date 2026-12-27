@@ -105,7 +105,10 @@ const ROBOT_SKINS = [
 
 // Dynamically discover Swarm agents from the latest board.jsonl (up to 16).
 // Falls back to a clean default 6-agent roster if no Swarm board is found yet.
+let rosterCache = { at: 0, data: null };
 function discoverSwarmRoster() {
+  const now = Date.now();
+  if (rosterCache.data && now - rosterCache.at < 30_000) return rosterCache.data;
   const boardPath = findLatestSwarmBoard();
   const seen = new Set(['coordinator']);
   const ordered = ['coordinator'];
@@ -127,7 +130,7 @@ function discoverSwarmRoster() {
   if (ordered.length === 1) {
     ['backend', 'frontend', 'database', 'security', 'qa'].forEach((id) => ordered.push(id));
   }
-  return ordered.map((id, idx) => {
+  const built = ordered.map((id, idx) => {
     const isCoordinator = id === 'coordinator';
     const skin = isCoordinator ? 'coordinator' : ROBOT_SKINS[(idx - 1) % ROBOT_SKINS.length];
     return {
@@ -143,12 +146,17 @@ function discoverSwarmRoster() {
       isCoordinator,
     };
   });
+  rosterCache = { at: now, data: built };
+  return built;
 }
 
 const ROSTER = discoverSwarmRoster();
 
 let cacheSnapshot = { at: 0, data: null };
 let agCache = { at: 0, data: null };
+let ocCache = { at: 0, data: null };
+const spriteMemCache = new Map();
+const htmlMemCache = new Map();
 let graphCache = { at: 0, data: null };
 let claudeCache = { at: 0, data: null };
 let codexCache = { at: 0, data: null };
@@ -277,6 +285,8 @@ function matchWorkerForSession(directory, title) {
 }
 
 function readOpenCodeData() {
+  const nowCheck = Date.now();
+  if (ocCache.data && nowCheck - ocCache.at < 15_000) return ocCache.data;
   const empty = {
     available: false,
     overview: { sessions: 0, messages: 0, days: 0, activeSessions: 0, recentSessions: 0 },
@@ -468,7 +478,7 @@ function readOpenCodeData() {
       b.cost = Math.round(b.cost * 10000) / 10000;
     }
 
-    return {
+    const ocResult = {
       available: true,
       overview: {
         sessions: totalSessions,
@@ -497,6 +507,8 @@ function readOpenCodeData() {
       byWorker,
       lastActivityAt: Number(totals.max_time || 0),
     };
+    ocCache = { at: Date.now(), data: ocResult };
+    return ocResult;
   } catch (err) {
     return { ...empty, error: err.message };
   } finally {
@@ -508,7 +520,7 @@ function readOpenCodeData() {
 
 function scanAntigravityLogs() {
   const now = Date.now();
-  if (agCache.data && now - agCache.at < 15_000) return agCache.data;
+  if (agCache.data && now - agCache.at < 60_000) return agCache.data;
 
   const result = {
     conversations: 0,
@@ -699,7 +711,7 @@ function readProjectGraph() {
 function buildLiveSnapshot(force = false, useDemo = DEMO_MODE) {
   if (useDemo) return { ...loadDemoLive(), ts: Date.now(), repoUrl: GITHUB_REPO_URL };
   const now = Date.now();
-  if (!force && cacheSnapshot.data && now - cacheSnapshot.at < 2500) {
+  if (!force && cacheSnapshot.data && now - cacheSnapshot.at < 10_000) {
     return cacheSnapshot.data;
   }
 
@@ -821,7 +833,7 @@ const sseClients = new Set();
 
 function broadcastSnapshot() {
   if (sseClients.size === 0) return;
-  const payload = `data: ${JSON.stringify(buildLiveSnapshot(true))}\n\n`;
+  const payload = `data: ${JSON.stringify(buildLiveSnapshot(false))}\n\n`;
   for (const res of sseClients) {
     try {
       res.write(payload);
@@ -831,7 +843,7 @@ function broadcastSnapshot() {
   }
 }
 
-setInterval(broadcastSnapshot, 4000);
+setInterval(broadcastSnapshot, 10_000);
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://${HOST}:${PORT}`);
@@ -862,11 +874,17 @@ const server = http.createServer((req, res) => {
     }
     const ext = path.extname(filePath).toLowerCase();
     const extraMime = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+    let buf = spriteMemCache.get(filePath);
+    if (!buf) {
+      buf = fs.readFileSync(filePath);
+      spriteMemCache.set(filePath, buf);
+    }
     res.writeHead(200, {
       'Content-Type': MIME[ext] || extraMime[ext] || 'application/octet-stream',
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': 'public, max-age=86400',
+      'Content-Length': buf.length,
     });
-    fs.createReadStream(filePath).pipe(res);
+    res.end(buf);
     return;
   }
 
