@@ -95,6 +95,9 @@
     @keyframes slideInRight { from { transform: translateX(18px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
     @keyframes popIn { from { transform: translateY(10px) scale(0.98); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
     @keyframes ttlMarch { from { background-position: 0 0; } to { background-position: 16px 0; } }
+    @keyframes barGrowX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes barGrowUp { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    @keyframes statsCardIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
     .dot-live {
       width: 10px; height: 10px; border-radius: 0; background: #34d399;
@@ -206,20 +209,25 @@
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .stats-section-title { font-size: 11px; font-weight: 800; color: var(--amber); text-transform: uppercase; letter-spacing: 0.06em; margin: 12px 0 6px; }
     .stats-bar { height: 10px; background: #0b1120; border: 2px solid #334155; margin-top: 5px; display: flex; overflow: hidden; }
-    .stats-bar > i { display: block; height: 100%; background: #34d399; transition: width 0.3s steps(8); }
-    .stats-bar > b { display: block; height: 100%; background: #60a5fa; transition: width 0.3s steps(8); }
+    .stats-bar > i { display: block; height: 100%; background: #34d399; transform-origin: left; animation: barGrowX 0.55s steps(12) backwards; }
+    .stats-bar > b { display: block; height: 100%; background: #60a5fa; transform-origin: left; animation: barGrowX 0.65s steps(12) 0.1s backwards; }
+    .stats-panel .ins-box { animation: statsCardIn 0.25s steps(5) backwards; }
     .trend-chart {
       display: flex; align-items: flex-end; gap: 6px; height: 112px; padding: 10px;
       background: #0b1120; border: 2px solid #334155;
     }
     .trend-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
-    .trend-bar-stack { width: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #0f172a; }
+    .trend-bar-stack { width: 100%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #0f172a; transform-origin: bottom; animation: barGrowUp 0.55s steps(10) backwards; }
+    .trend-col:nth-child(2n) .trend-bar-stack { animation-delay: 0.08s; }
+    .trend-col:nth-child(3n) .trend-bar-stack { animation-delay: 0.15s; }
+    .trend-col:nth-child(4n) .trend-bar-stack { animation-delay: 0.22s; }
     .trend-fresh { background: #60a5fa; width: 100%; }
     .trend-cached { background: #4ade80; width: 100%; }
     .step-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
     .step-row {
       display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 8px;
       padding: 8px 10px; background: #0b1120; border: 2px solid #1e293b;
+      animation: slideInRight 0.2s steps(4) backwards;
     }
     .step-idx { font-size: 11px; color: var(--muted); font-weight: 700; }
     .step-main strong { font-size: 12px; color: #f8fafc; }
@@ -1406,7 +1414,37 @@
       if (p.type === 'desk' && pxlFurni.desk_pc) {
         const im = pxlFurni.desk_pc;
         const dw = Math.round(86 * s), dh = Math.round(dw * (im.height / im.width));
-        ctx.drawImage(im, Math.round(pt.x - dw / 2), Math.round(pt.y - dh + 20 * s), dw, dh);
+        const dx = Math.round(pt.x - dw / 2), dy = Math.round(pt.y - dh + 20 * s);
+        ctx.drawImage(im, dx, dy, dw, dh);
+        // Live animated color-shifting code screens when the desk's agent is actively WORKING!
+        const owner = p.workerId ? actors.get(p.workerId) : null;
+        const ownerBusy = owner && (owner.data.status === 'working' || owner.data.status === 'delegating' || owner.data.status === 'coordinating');
+        if (ownerBusy) {
+          const neonCols = ['#22d3ee', '#4ade80', '#fbbf24', '#f472b6', '#a78bfa'];
+          const pulse = 0.72 + Math.sin(t * 7 + x) * 0.25;
+          const c1 = neonCols[Math.floor(t * 3 + x) % neonCols.length];
+          const c2 = neonCols[Math.floor(t * 2.4 + y + 2) % neonCols.length];
+          const c3 = neonCols[Math.floor(t * 3.8 + x + 1) % neonCols.length];
+          // Main monitor glow + scrolling typed code lines
+          const mx = dx + Math.round(dw * 0.26), my = dy + Math.round(dh * 0.19);
+          const mw = Math.round(dw * 0.29), mh = Math.round(dh * 0.14);
+          ctx.save();
+          ctx.shadowColor = c1; ctx.shadowBlur = 10 * s;
+          ctx.fillStyle = `rgba(8, 25, 38, ${pulse})`;
+          ctx.fillRect(mx, my, mw, mh);
+          ctx.shadowBlur = 0;
+          const lineW1 = Math.max(4, Math.round(((Math.sin(t * 8 + x) * 0.5 + 0.5) * 0.75 + 0.2) * (mw - 4)));
+          const lineW2 = Math.max(4, Math.round(((Math.cos(t * 6.5 + y) * 0.5 + 0.5) * 0.7 + 0.2) * (mw - 4)));
+          ctx.fillStyle = c1; ctx.fillRect(mx + 2, my + 2, lineW1, Math.max(1.5, 2 * s));
+          ctx.fillStyle = c2; ctx.fillRect(mx + 2, my + Math.round(mh * 0.45), lineW2, Math.max(1.5, 2 * s));
+          ctx.fillStyle = c3; ctx.fillRect(mx + 2, my + Math.round(mh * 0.75), Math.max(3, Math.round(mw * 0.5)), Math.max(1.5, 2 * s));
+          // Vertical side monitor glow
+          const sx2 = dx + Math.round(dw * 0.60), sy2 = dy + Math.round(dh * 0.15);
+          ctx.shadowColor = c2; ctx.shadowBlur = 8 * s;
+          ctx.fillStyle = c2;
+          ctx.fillRect(sx2, sy2, Math.round(dw * 0.08), Math.round(dh * 0.17));
+          ctx.restore();
+        }
         ctx.restore();
         return;
       }
@@ -1476,13 +1514,27 @@
         ctx.restore();
       }
 
+      // Fluorescent neon floor ring & pulsing aura for ACTIVE working robots & coordinator!
+      const isCoord = a.data.id === 'coordinator';
+      const neonHex = isCoord ? '#fbbf24' : (a.data.color || '#22d3ee');
+      if (busy) {
+        const pulse = 0.55 + Math.sin(t * 5.2 + a.idx) * 0.35;
+        ctx.save();
+        ctx.strokeStyle = neonHex;
+        ctx.shadowColor = neonHex;
+        ctx.shadowBlur = Math.round(14 * s);
+        ctx.lineWidth = 2.6;
+        ctx.globalAlpha = pulse;
+        ctx.beginPath(); ctx.ellipse(0, 1 * s, 19 * s, 9.5 * s, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
       // Selected / hover ring
       if (selectedWorkerId === a.data.id || hoveredWorkerId === a.data.id) {
-        ctx.strokeStyle = a.data.color || '#22d3ee'; ctx.lineWidth = 2.2;
+        ctx.strokeStyle = neonHex; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.ellipse(0, 1 * s, 15.5 * s, 7.5 * s, 0, 0, Math.PI * 2); ctx.stroke();
       }
 
-      const isCoord = a.data.id === 'coordinator';
       const fallbackRobot = Object.values(robotSprites)[a.idx % Math.max(1, Object.keys(robotSprites).length)];
       const spr = isCoord ? charSprites[0] : (robotSprites[a.data.id] || robotSprites[a.data.skin] || fallbackRobot);
       const nowMs = Date.now();
@@ -1492,6 +1544,11 @@
         ctx.save();
         ctx.translate(0, Math.round(bob));
         if (facingLeft) ctx.scale(-1, 1);
+        if (busy) {
+          // Fluorescent neon silhouette outline glow so working agents pop instantly!
+          ctx.shadowColor = neonHex;
+          ctx.shadowBlur = Math.round((11 + Math.sin(t * 6 + a.idx) * 4) * s);
+        }
 
         if (isSit) {
           // Clean intact seated posture (coordinator human OR Swarm robot!)
@@ -1922,6 +1979,7 @@
       'ops-billing': '#f97316', 'landing-mkt': '#eab308', 'crm-marketing': '#fb7185',
     };
     let lastSwarmSeq = -1;
+    let recentBoardEntries = [];
     const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     // Lightweight IDE syntax highlighter for Swarm messages (@mentions, [done], `code`, bugs, numbers)
     function formatCodeMsg(raw) {
@@ -2104,6 +2162,7 @@
         document.getElementById('swarmMeta').textContent = `${data.messages.length} mensajes · #${latestSeq}`;
         if (latestSeq === lastSwarmSeq) return;
         lastSwarmSeq = latestSeq;
+        recentBoardEntries = data.messages;
         const feed = document.getElementById('swarmFeed');
         feed.innerHTML = data.messages.map((m) => {
           const col = AGENT_COLORS[m.agent] || '#22d3ee';
@@ -2204,23 +2263,63 @@
       return /\b(error|bug|fall[oó]|fail|fix|arregl|roto|correg|crash|404|500)\b/i.test(text || '');
     }
 
-    // Idle free-will casual office life: friendly mini-chats + chill calm state
-    const CASUAL_LINES = ['How is the PR?', 'All green today', 'Checking docs', 'Nice progress!', 'Tests passing', 'No blockers'];
+    // Real-data idle background dialogues between free agents (driven by board.jsonl history!)
+    const MOOD_LINES = [
+      ['Feeling chill today', 'Same, zero blockers!'],
+      ['Waiting on next ping', 'I am ready whenever'],
+      ['Tests still all green', 'Love when CI behaves'],
+      ['Clean PR queue today', 'Rare peaceful sprint!'],
+    ];
+    function buildRealDialogue(a1, a2) {
+      const a1Msgs = recentBoardEntries.filter((m) => m.agent === a1.data.id);
+      const a1Errs = a1Msgs.filter((m) => isErrorOrFixMsg(m.text));
+      const a1Done = a1Msgs.filter((m) => m.isDone);
+      if (a1Errs.length >= 2) {
+        return {
+          line1: `Hit ${a1Errs.length} bugs this run…`,
+          mood1: 'stressed',
+          line2: `Glad you fixed it!`,
+          mood2: 'calm',
+        };
+      }
+      if (a1Done.length > 0) {
+        const snip = a1Done[a1Done.length - 1].text.replace(/@[\w-]+/g, '').replace(/\[done\]/gi, '').replace(/\s+/g, ' ').trim().slice(0, 19);
+        return {
+          line1: `Wrapped: ${snip || 'my last task'}`,
+          mood1: 'happy',
+          line2: `Nice work @${a1.data.id.slice(0, 8)}!`,
+          mood2: 'calm',
+        };
+      }
+      if (a1Msgs.length > 0) {
+        return {
+          line1: `${a1Msgs.length} updates sent today`,
+          mood1: 'calm',
+          line2: `Saw them on the board!`,
+          mood2: 'calm',
+        };
+      }
+      const pair = MOOD_LINES[Math.floor(Math.random() * MOOD_LINES.length)];
+      return { line1: pair[0], mood1: 'calm', line2: pair[1], mood2: 'calm' };
+    }
     setInterval(() => {
       if (replayActive || editorMode) return;
       const free = [...actors.values()].filter((a) => a.data.status === 'standby' && !a.manual && a.path.length === 0);
-      if (!free.length) return;
-      const pick = free[Math.floor(Math.random() * free.length)];
-      if (Math.random() < 0.6) {
-        pick.speech = CASUAL_LINES[Math.floor(Math.random() * CASUAL_LINES.length)];
-        pick.speechUntil = Date.now() + 3400;
-        pick.emotion = 'calm';
-        pick.emotionUntil = Date.now() + 5000;
-      } else {
-        pick.emotion = 'calm';
-        pick.emotionUntil = Date.now() + 6000;
-      }
-    }, 8500);
+      if (free.length < 2) return;
+      const a1 = free[Math.floor(Math.random() * free.length)];
+      const others = free.filter((x) => x !== a1);
+      const a2 = others[Math.floor(Math.random() * others.length)];
+      const dlg = buildRealDialogue(a1, a2);
+      const now = Date.now();
+      a1.speech = dlg.line1; a1.speechUntil = now + 3800;
+      a1.emotion = dlg.mood1; a1.emotionUntil = now + 5000;
+      setTimeout(() => {
+        if (replayActive || editorMode) return;
+        const t2 = Date.now();
+        a2.speech = dlg.line2; a2.speechUntil = t2 + 3600;
+        a2.emotion = dlg.mood2; a2.emotionUntil = t2 + 4800;
+      }, 1900);
+    }, 7800);
 
     function applyReplayStep(idx) {
       if (!replayMsgs.length) return;
