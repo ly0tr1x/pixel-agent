@@ -512,67 +512,34 @@
     const charSprites = []; // 4 full sprites
     const charParts = [];   // 4 anatomically segmented { full, torso, armL, armR, legs, w, h }
     charSheet.onload = () => {
+      // Only slice #0 (coordinator) — 75% less startup work, zero unused segmentation!
       const sw = charSheet.naturalWidth, sh = charSheet.naturalHeight;
+      const cw = Math.floor(sw / 4);
       const tmp = document.createElement('canvas');
-      tmp.width = sw; tmp.height = sh;
-      const tctx = tmp.getContext('2d');
-      tctx.drawImage(charSheet, 0, 0);
-      const full = tctx.getImageData(0, 0, sw, sh);
-      const d = full.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const r = d[i], g = d[i + 1], b = d[i + 2];
-        if (r > 150 && b > 150 && g < 120 && (r + b - 2 * g) > 180) d[i + 3] = 0;
-      }
-      tctx.putImageData(full, 0, 0);
-      const band = Math.floor(sw / 4);
-      for (let k = 0; k < 4; k++) {
-        const sx = k * band, cw = k === 3 ? (sw - sx) : band;
-        const sub = tctx.getImageData(sx, 0, cw, sh);
-        const sd = sub.data;
-        let minX = cw, minY = sh, maxX = 0, maxY = 0;
-        for (let y = 0; y < sh; y++) {
-          for (let x = 0; x < cw; x++) {
-            if (sd[(y * cw + x) * 4 + 3] > 30) {
-              if (x < minX) minX = x; if (x > maxX) maxX = x;
-              if (y < minY) minY = y; if (y > maxY) maxY = y;
-            }
+      tmp.width = cw; tmp.height = sh;
+      const tctx = tmp.getContext('2d', { willReadFrequently: true });
+      tctx.drawImage(charSheet, 0, 0, cw, sh, 0, 0, cw, sh);
+      const sub = tctx.getImageData(0, 0, cw, sh);
+      const d = sub.data;
+      let minX = cw, minY = sh, maxX = 0, maxY = 0;
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < cw; x++) {
+          const i = (y * cw + x) * 4;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          if (r > 150 && b > 150 && g < 120 && (r + b - 2 * g) > 180) {
+            d[i + 3] = 0;
+          } else if (d[i + 3] > 30) {
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
           }
         }
-        const tw = Math.max(1, maxX - minX + 1), th = Math.max(1, maxY - minY + 1);
-        const sc = document.createElement('canvas');
-        sc.width = tw; sc.height = th;
-        sc.getContext('2d').drawImage(tmp, sx + minX, minY, tw, th, 0, 0, tw, th);
-        charSprites.push(sc);
-
-        // Surgically segment REAL pixel-art arms & legs for authentic shoulder-pivot animations!
-        const armTop = Math.round(th * 0.42);
-        const armBot = Math.round(th * 0.72);
-        const armW = Math.round(tw * 0.25);
-        const legTop = Math.round(th * 0.65);
-
-        const armL = document.createElement('canvas');
-        armL.width = armW; armL.height = armBot - armTop;
-        armL.getContext('2d').drawImage(sc, 0, armTop, armW, armBot - armTop, 0, 0, armW, armBot - armTop);
-
-        const armR = document.createElement('canvas');
-        armR.width = armW; armR.height = armBot - armTop;
-        armR.getContext('2d').drawImage(sc, tw - armW, armTop, armW, armBot - armTop, 0, 0, armW, armBot - armTop);
-
-        const torso = document.createElement('canvas');
-        torso.width = tw; torso.height = legTop;
-        const torCtx = torso.getContext('2d');
-        torCtx.drawImage(sc, 0, 0, tw, legTop, 0, 0, tw, legTop);
-        // Only trim the lower outer forearms below the shoulder so shoulders stay 100% solid behind rotating arms!
-        const elbowY = Math.round(th * 0.52);
-        torCtx.clearRect(0, elbowY, Math.round(tw * 0.19), legTop - elbowY);
-        torCtx.clearRect(tw - Math.round(tw * 0.19), elbowY, Math.round(tw * 0.19), legTop - elbowY);
-
-        const legs = document.createElement('canvas');
-        legs.width = tw; legs.height = th - legTop;
-        legs.getContext('2d').drawImage(sc, 0, legTop, tw, th - legTop, 0, 0, tw, th - legTop);
-
-        charParts.push({ full: sc, torso, armL, armR, legs, w: tw, h: th, armTop, armW, legTop });
       }
+      tctx.putImageData(sub, 0, 0);
+      const tw = Math.max(1, maxX - minX + 1), th = Math.max(1, maxY - minY + 1);
+      const sc = document.createElement('canvas');
+      sc.width = tw; sc.height = th;
+      sc.getContext('2d').drawImage(tmp, minX, minY, tw, th, 0, 0, tw, th);
+      charSprites[0] = sc;
     };
 
     // ---------------- GRID & ISOMETRIC CAMERA ----------------
@@ -1425,14 +1392,16 @@
           const c1 = neonCols[Math.floor(t * 3 + x) % neonCols.length];
           const c2 = neonCols[Math.floor(t * 2.4 + y + 2) % neonCols.length];
           const c3 = neonCols[Math.floor(t * 3.8 + x + 1) % neonCols.length];
-          // Main monitor glow + scrolling typed code lines
+          // Zero-cost glowing monitor backing + scrolling typed code lines (no shadowBlur!)
           const mx = dx + Math.round(dw * 0.26), my = dy + Math.round(dh * 0.19);
           const mw = Math.round(dw * 0.29), mh = Math.round(dh * 0.14);
           ctx.save();
-          ctx.shadowColor = c1; ctx.shadowBlur = 10 * s;
+          ctx.globalAlpha = 0.28 * pulse;
+          ctx.fillStyle = c1;
+          ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
+          ctx.globalAlpha = 1;
           ctx.fillStyle = `rgba(8, 25, 38, ${pulse})`;
           ctx.fillRect(mx, my, mw, mh);
-          ctx.shadowBlur = 0;
           const lineW1 = Math.max(4, Math.round(((Math.sin(t * 8 + x) * 0.5 + 0.5) * 0.75 + 0.2) * (mw - 4)));
           const lineW2 = Math.max(4, Math.round(((Math.cos(t * 6.5 + y) * 0.5 + 0.5) * 0.7 + 0.2) * (mw - 4)));
           ctx.fillStyle = c1; ctx.fillRect(mx + 2, my + 2, lineW1, Math.max(1.5, 2 * s));
@@ -1440,9 +1409,11 @@
           ctx.fillStyle = c3; ctx.fillRect(mx + 2, my + Math.round(mh * 0.75), Math.max(3, Math.round(mw * 0.5)), Math.max(1.5, 2 * s));
           // Vertical side monitor glow
           const sx2 = dx + Math.round(dw * 0.60), sy2 = dy + Math.round(dh * 0.15);
-          ctx.shadowColor = c2; ctx.shadowBlur = 8 * s;
-          ctx.fillStyle = c2;
-          ctx.fillRect(sx2, sy2, Math.round(dw * 0.08), Math.round(dh * 0.17));
+          const sw2 = Math.round(dw * 0.08), sh2 = Math.round(dh * 0.17);
+          ctx.globalAlpha = 0.3; ctx.fillStyle = c2;
+          ctx.fillRect(sx2 - 2, sy2 - 2, sw2 + 4, sh2 + 4);
+          ctx.globalAlpha = 1;
+          ctx.fillRect(sx2, sy2, sw2, sh2);
           ctx.restore();
         }
         ctx.restore();
@@ -1500,31 +1471,26 @@
       ctx.imageSmoothingEnabled = false;
       ctx.translate(Math.round(p.x), Math.round(p.y));
 
-      // Soft diffused radial shadow under feet
+      // Zero-cost layered translucent shadow under feet
       if (!isSit) {
-        const rX = 16 * s, rY = 7.5 * s;
-        ctx.save();
-        ctx.scale(1, rY / rX);
-        const sg = ctx.createRadialGradient(1 * s, 2 * s, rX * 0.1, 1 * s, 2 * s, rX);
-        sg.addColorStop(0, 'rgba(4,12,18,0.42)');
-        sg.addColorStop(0.6, 'rgba(4,12,18,0.18)');
-        sg.addColorStop(1, 'rgba(4,12,18,0)');
-        ctx.fillStyle = sg;
-        ctx.beginPath(); ctx.arc(1 * s, 2 * s, rX, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+        ctx.fillStyle = 'rgba(4,12,18,0.28)';
+        ctx.beginPath(); ctx.ellipse(1 * s, 2 * s, 16 * s, 7.5 * s, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(4,12,18,0.22)';
+        ctx.beginPath(); ctx.ellipse(1 * s, 2 * s, 10 * s, 4.8 * s, 0, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Fluorescent neon floor ring & pulsing aura for ACTIVE working robots & coordinator!
+      // Fast layered fluorescent neon floor ring & pulsing aura (zero shadowBlur!)
       const isCoord = a.data.id === 'coordinator';
       const neonHex = isCoord ? '#fbbf24' : (a.data.color || '#22d3ee');
       if (busy) {
-        const pulse = 0.55 + Math.sin(t * 5.2 + a.idx) * 0.35;
+        const pulse = 0.45 + Math.sin(t * 5.2 + a.idx) * 0.25;
         ctx.save();
         ctx.strokeStyle = neonHex;
-        ctx.shadowColor = neonHex;
-        ctx.shadowBlur = Math.round(14 * s);
-        ctx.lineWidth = 2.6;
-        ctx.globalAlpha = pulse;
+        ctx.globalAlpha = pulse * 0.35;
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.ellipse(0, 1 * s, 19 * s, 9.5 * s, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = Math.min(1, pulse + 0.3);
+        ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.ellipse(0, 1 * s, 19 * s, 9.5 * s, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
@@ -1545,9 +1511,14 @@
         ctx.translate(0, Math.round(bob));
         if (facingLeft) ctx.scale(-1, 1);
         if (busy) {
-          // Fluorescent neon silhouette outline glow so working agents pop instantly!
-          ctx.shadowColor = neonHex;
-          ctx.shadowBlur = Math.round((11 + Math.sin(t * 6 + a.idx) * 4) * s);
+          // Zero-cost fluorescent neon back-halo ellipse behind active sprite!
+          ctx.save();
+          ctx.fillStyle = neonHex;
+          ctx.globalAlpha = 0.20 + Math.sin(t * 6 + a.idx) * 0.08;
+          ctx.beginPath();
+          ctx.ellipse(0, -Math.round(hPx * 0.45), Math.round(wPx * 0.62), Math.round(hPx * 0.48), 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
 
         if (isSit) {
