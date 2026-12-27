@@ -1,0 +1,64 @@
+{
+  "demo": true,
+  "rosterCount": 8,
+  "repoUrl": "https://github.com/ly0tr1x/pixel-agent",
+  "meeting": {
+    "mode": "auto",
+    "topic": "Demo Sprint: API export, RLS tests & UI polish",
+    "attendeeNames": ["coordinator", "backend-api", "frontend-ui", "db-rls"],
+    "recentTasks": [
+      "Invoice PDF export endpoint [done]",
+      "Composite RLS index verified [done]",
+      "Pixel-art HUD & Replay timeline [done]"
+    ]
+  },
+  "heartbeat": {
+    "elapsedSec": 42,
+    "promptCacheTtlSec": 300,
+    "cacheState": "WARM"
+  },
+  "opencode": {
+    "available": true,
+    "overview": { "sessions": 42, "messages": 618, "days": 9, "activeSessions": 2, "recentSessions": 5 },
+    "costTokens": {
+      "totalCost": 3.84,
+      "avgCostPerDay": 0.43,
+      "avgTokensPerSession": 148200,
+      "inputTokens": 412000,
+      "outputTokens": 198000,
+      "reasoningTokens": 64000,
+      "cacheReadTokens": 5550000,
+      "cacheWriteTokens": 92000,
+      "totalTokensProcessed": 6316000,
+      "cacheHitRatio": 93.1,
+      "estimatedFrontierCostUsd": 29.40,
+      "estimatedSavingsUsd": 25.56,
+      "estimatedSavingsPct": 86.9
+    },
+    "sessions": [
+      { "title": "Release v1.0.0 tag & demo check", "tokens": 91700, "inputTokens": 5180, "cacheReadTokens": 86520, "outputTokens": 1240, "cost": 0.12, "cacheHitRatio": 94.4, "updatedAt": 1768486329000 },
+      { "title": "Regression suite 48/48 passing", "tokens": 86500, "inputTokens": 4320, "cacheReadTokens": 82180, "outputTokens": 870, "cost": 0.10, "cacheHitRatio": 95.0, "updatedAt": 1768486302000 },
+      { "title": "Update README badges & screenshots", "tokens": 82200, "inputTokens": 5840, "cacheReadTokens": 76360, "outputTokens": 980, "cost": 0.11, "cacheHitRatio": 92.9, "updatedAt": 1768486277000 },
+      { "title": "CI pipeline lint + tests green", "tokens": 76400, "inputTokens": 6150, "cacheReadTokens": 70250, "outputTokens": 1190, "cost": 0.12, "cacheHitRatio": 91.9, "updatedAt": 1768486242000 },
+      { "title": "Composite RLS index verified", "tokens": 70200, "inputTokens": 9280, "cacheReadTokens": 60920, "outputTokens": 1640, "cost": 0.14, "cacheHitRatio": 86.8, "updatedAt": 1768486207000 },
+      { "title": "Invoice PDF export filter fix", "tokens": 60900, "inputTokens": 5490, "cacheReadTokens": 55410, "outputTokens": 1050, "cost": 0.09, "cacheHitRatio": 91.0, "updatedAt": 1768486172000 },
+      { "title": "Pixel UI bevels & dark theme", "tokens": 55400, "inputTokens": 6200, "cacheReadTokens": 49200, "outputTokens": 1310, "cost": 0.09, "cacheHitRatio": 88.8, "updatedAt": 1768486130000 },
+      { "title": "Auth cookie & CSRF checks", "tokens": 49200, "inputTokens": 7100, "cacheReadTokens": 42100, "outputTokens": 1120, "cost": 0.08, "cacheHitRatio": 85.6, "updatedAt": 1768486090000 },
+      { "title": "Pagination & streaming API", "tokens": 42100, "inputTokens": 6400, "cacheReadTokens": 35700, "outputTokens": 990, "cost": 0.07, "cacheHitRatio": 84.8, "updatedAt": 1768486040000 },
+      { "title": "Sprint scaffold & layout", "tokens": 31400, "inputTokens": 9800, "cacheReadTokens": 21600, "outputTokens": 840, "cost": 0.06, "cacheHitRatio": 68.8, "updatedAt": 1768485990000 }
+    ]
+  },
+  "antigravity": { "available": true, "totalEvents": 18420, "swarmMessages": 16 },
+  "codex": { "available": true, "threads": 7, "tokensUsed": 842500, "logsCount": 1420 },
+  "claude": { "available": true, "sessions": 11, "totalTokens": 1245000, "inputTokens": 190000, "outputTokens": 95000, "cacheReadTokens": 960000 },
+  "workers": [
+    { "id": "coordinator", "name": "coordinator", "role": "Lead Coordinator", "department": "Command", "color": "#f59e0b", "skin": "coordinator", "status": "coordinating", "isCoordinator": true, "opencode": { "sessions": 8, "cost": 0.72, "totalTokens": 1120000, "cacheHitRatio": 94.2, "latestSessions": [{ "title": "Sprint orchestration & PR review", "tokens": 184000, "cost": 0.14, "cacheHitRatio": 95 }] } },
+    { "id": "backend-api", "name": "backend-api", "role": "Swarm Agent (Robot)", "department": "Swarm", "color": "#3b82f6", "skin": "backend-api", "status": "working", "opencode": { "sessions": 10, "cost": 0.94, "totalTokens": 1540000, "cacheHitRatio": 92.8, "latestSessions": [{ "title": "Invoice PDF export + pagination", "tokens": 221000, "cost": 0.18, "cacheHitRatio": 93 }] } },
+    { "id": "frontend-ui", "name": "frontend-ui", "role": "Swarm Agent (Robot)", "department": "Swarm", "color": "#ec4899", "skin": "frontend-ui", "status": "working", "opencode": { "sessions": 7, "cost": 0.61, "totalTokens": 980000, "cacheHitRatio": 94.0, "latestSessions": [{ "title": "Pixel UI contrast & layout", "tokens": 146000, "cost": 0.11, "cacheHitRatio": 94 }] } },
+    { "id": "db-rls", "name": "db-rls", "role": "Swarm Agent (Robot)", "department": "Swarm", "color": "#10b981", "skin": "db-rls", "status": "working", "opencode": { "sessions": 5, "cost": 0.48, "totalTokens": 780000, "cacheHitRatio": 95.1, "latestSessions": [{ "title": "RLS composite index check", "tokens": 132000, "cost": 0.09, "cacheHitRatio": 95 }] } },
+    { "id": "auth-security", "name": "auth-security", "role": "Swarm Agent (Robot)", "department": "Swarm", "color": "#ef4444", "skin": "auth-security", "status": "standby", "opencode": { "sessions": 4, "cost": 0.36, "totalTokens": 610000, "cacheHitRatio": 91.4, "latestSessions": [] } },
+    { "id": "infra-domains", "name": "infra-domains", "role": "Swarm Agent (Robot)", "department": "Swarm", "color": "#06b6d4", "skin": "infra-domains", "status": "standby", "opencode": { "sessions": 3, "cost": 0.25, "totalTokens": 440000, "cacheHitRatio": 92.0, "latestSessions": [] } },
+    { "id": "devops-release", "name": "devops-release", "role": "Swarm Agent (Robot)", "department": "Swarm", "color": "#6366f1", "skin": "devops-release", "status": "standby", "opencode": { "sessions": 2, "cost": 0.21, "totalTokens": 380000, "cacheHitRatio": 90.8, "latestSessions": [] } },
+    { "id": "qa-verifier", "name": "qa-verifier", "role": "Swarm Agent (Robot)", "department": "Swarm", "color": "#14b8a6", "skin": "qa-verifier", "status": "working", "opencode": { "sessions": 3, "cost": 0.27, "totalTokens": 466000, "cacheHitRatio": 93.7, "latestSessions": [] } }
+  ]
+}

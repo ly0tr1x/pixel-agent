@@ -1,0 +1,30 @@
+{
+  "name": "pixel-agent",
+  "version": "1.0.0",
+  "description": "Interactive Habbo-style pixel-art office dashboard for live AI coding agent telemetry (OpenCode, Antigravity, Codex, Claude Code) with Swarm Board replay and built-in sanitized demo mode.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node server.js --demo"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "keywords": [
+    "ai-agents",
+    "pixel-art",
+    "habbo",
+    "dashboard",
+    "opencode",
+    "antigravity",
+    "claude-code",
+    "codex",
+    "telemetry",
+    "skill"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ly0tr1x/pixel-agent.git"
+  }
+}

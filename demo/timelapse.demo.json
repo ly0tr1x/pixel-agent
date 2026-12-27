@@ -1,0 +1,48 @@
+{
+  "demo": true,
+  "frames": [
+    {
+      "seq": 1,
+      "label": "Sprint started — blank scaffold",
+      "agent": "coordinator",
+      "stage": "scaffold",
+      "diff": [
+        "+ app/layout.tsx",
+        "+ app/page.tsx",
+        "+ styles/theme.css"
+      ]
+    },
+    {
+      "seq": 4,
+      "label": "Pixel bevel cards & header wired",
+      "agent": "frontend-ui",
+      "stage": "ui",
+      "diff": [
+        "+ components/Header.tsx",
+        "+ components/InvoiceTable.tsx",
+        "~ styles/theme.css (dark bevels)"
+      ]
+    },
+    {
+      "seq": 6,
+      "label": "Invoice PDF export bug fixed [done]",
+      "agent": "backend-api",
+      "stage": "api",
+      "diff": [
+        "~ api/invoices/export.ts (empty filter -> 200 [])",
+        "+ tests/export.test.ts (passing)"
+      ]
+    },
+    {
+      "seq": 12,
+      "label": "CI green — release v1.0.0 ready [done]",
+      "agent": "devops-release",
+      "stage": "release",
+      "diff": [
+        "✓ lint: 0 errors",
+        "✓ tests: 48/48 passing",
+        "✓ build: production bundle green"
+      ]
+    }
+  ]
+}
