@@ -379,7 +379,7 @@
         <button id="btnAudio">Audio</button>
         <button id="btnEditor" class="warn">Editor</button>
         <a class="btn star" id="starLink" href="https://github.com/ly0tr1x/pixel-agent" target="_blank" rel="noopener">★ Star</a>
-        <span class="btn" id="visitBadge" style="display:none;cursor:default;color:var(--cyan)" title="Live GitHub Pages demo visits">👁 <b id="visitCount">—</b></span>
+        <img id="visitBadge" src="https://hits.sh/ly0tr1x.github.io/pixel-agent.svg?style=flat-square&label=views&color=0891b2&labelColor=111827" alt="Demo views" style="display:none;height:28px;border:2px solid #475569;box-shadow:2px 2px 0 #05080f" />
       </div>
     </div>
 
@@ -2698,16 +2698,9 @@
     } catch {}
 
     if (staticDemoMode) {
-      // Lightweight anonymous visitor counter for the public GitHub Pages demo
+      // Show live anonymous visitor count badge on the public GitHub Pages demo
       const vb = document.getElementById('visitBadge');
-      const vc = document.getElementById('visitCount');
-      if (vb && vc && location.hostname.endsWith('github.io')) {
-        vb.style.display = 'inline-flex';
-        fetch('https://api.counterapi.dev/v1/ly0tr1x-pixel-agent/visits/up')
-          .then((r) => r.json())
-          .then((d) => { if (typeof d.count === 'number') vc.textContent = d.count.toLocaleString(); })
-          .catch(() => { vb.style.display = 'none'; });
-      }
+      if (vb && location.hostname.endsWith('github.io')) vb.style.display = 'inline-block';
       fetch('./demo/live.demo.json').then((r) => r.json()).then((d) => {
         applySnapshot(d);
         document.getElementById('statusText').textContent = `DEMO · ${d.rosterCount || 8} agents`;
