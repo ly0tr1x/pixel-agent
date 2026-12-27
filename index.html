@@ -294,11 +294,39 @@
     .ins-box { padding: 7px 8px; border-radius: 0; background: #0b1120; border: 2px solid #334155; }
     .ins-box small { display: block; font-size: 9.5px; color: var(--muted); text-transform: uppercase; }
     .ins-box strong { font-size: 13px; }
-    .ins-session { padding: 6px 8px; border-radius: 0; background: #1e293b; border: 1px solid #334155; margin-bottom: 5px; font-size: 11px; }
-    .ins-session b { display: block; margin-bottom: 2px; }
-    .ins-session span { color: var(--muted); font-size: 9.5px; }
-    .pill { display: inline-block; padding: 3px 7px; border-radius: 0; font-size: 10px; font-weight: 800; text-transform: uppercase; background: #164e63; border: 1px solid #22d3ee; color: #cffafe; margin: 2px; }
-    .pill.meeting { background: #451a03; border-color: #fbbf24; color: #fde68a; }
+    .ins-session {
+      padding: 8px 9px; border-radius: 0; background: #0f172a;
+      border: 2px solid #334155; border-left: 4px solid var(--cyan);
+      margin-bottom: 7px; font-size: 11px;
+      animation: slideInRight 0.16s steps(4) backwards;
+    }
+    .ins-session b { display: block; margin-bottom: 6px; color: #f8fafc; line-height: 1.35; }
+    .ins-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 6px; font-size: 9.5px; font-weight: 800;
+      border: 1px solid #334155; background: #1e293b; color: #e2e8f0;
+      font-variant-numeric: tabular-nums;
+    }
+    .chip.tok { border-color: #8b5cf6; background: rgba(139, 92, 246, 0.16); color: #ddd6fe; }
+    .chip.cost { border-color: #10b981; background: rgba(16, 185, 129, 0.16); color: #a7f3d0; }
+    .chip.cache { border-color: #06b6d4; background: rgba(6, 182, 212, 0.16); color: #a5f3fc; }
+    .chip.cache.hot { border-color: #4ade80; background: rgba(74, 222, 128, 0.18); color: #bbf7d0; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 9px; border-radius: 0; font-size: 10.5px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      background: #164e63; border: 2px solid #22d3ee; color: #cffafe; margin: 2px;
+      box-shadow: 2px 2px 0 #05080f;
+    }
+    .pill .sdot { width: 7px; height: 7px; background: currentColor; display: inline-block; animation: blinkLed 1.3s steps(2) infinite; }
+    .pill.delegating { background: #2e1065; border-color: #a78bfa; color: #ede9fe; }
+    .pill.working { background: #064e3b; border-color: #34d399; color: #d1fae5; }
+    .pill.coordinating { background: #451a03; border-color: #fbbf24; color: #fef3c7; }
+    .pill.meeting { background: #451a03; border-color: #f59e0b; color: #fde68a; }
+    .pill.standby, .pill.idle { background: #1e293b; border-color: #64748b; color: #cbd5e1; }
+    .pill.standby .sdot, .pill.idle .sdot { animation: none; opacity: 0.6; }
 
     .hint { position: fixed; left: 10px; bottom: 10px; padding: 7px 11px; font-size: 11px; color: var(--muted); z-index: 15; }
     .hover-tip {
@@ -1915,17 +1943,33 @@
       const w = a.data, oc = w.opencode || {};
       document.getElementById('insName').textContent = w.id;
       document.getElementById('insRole').textContent = `${w.role} · ${w.department}`;
-      const sessions = (oc.latestSessions || []).slice(0, 4).map((s) =>
-        `<div class="ins-session"><b>${s.title}</b><span>${(s.tokens || 0).toLocaleString()} tok · $${(s.cost || 0).toFixed(3)} · caché ${s.cacheHitRatio || 0}%</span></div>`
-      ).join('') || '<div class="ins-session"><span>No OpenCode sessions recorded yet.</span></div>';
+      const cleanSesTitle = (s) => String(s || '')
+        .replace(/^Ejecutar\s+(instrucciones\s+de|pasos\s+de|prompt)\s+/i, '')
+        .replace(/^Ejecutar\s+/i, '')
+        .replace(/\s+paso\s+a\s+paso$/i, '')
+        .trim();
+      const sessions = (oc.latestSessions || []).slice(0, 4).map((s) => {
+        const hit = Number(s.cacheHitRatio) || 0;
+        const tokTxt = fmtTok(Number(s.tokens) || 0);
+        return `<div class="ins-session" style="border-left-color:${w.color || '#22d3ee'}">
+          <b>${escHtml(cleanSesTitle(s.title) || 'Session')}</b>
+          <div class="ins-chips">
+            <span class="chip tok">${tokTxt} tok</span>
+            <span class="chip cost">$${(Number(s.cost) || 0).toFixed(3)}</span>
+            <span class="chip cache ${hit >= 90 ? 'hot' : ''}">${hit.toFixed(1)}% hit</span>
+          </div>
+        </div>`;
+      }).join('') || '<div class="ins-session"><span>No OpenCode sessions recorded yet.</span></div>';
       document.getElementById('insBody').innerHTML = `
-        <div style="margin-bottom:8px"><span class="pill ${w.status}">${w.status}</span></div>
+        <div style="margin-bottom:10px"><span class="pill ${escHtml(w.status)}"><i class="sdot"></i>${escHtml(w.status)}</span></div>
         <div class="ins-grid">
           <div class="ins-box"><small>OC Sessions</small><strong>${oc.sessions || 0}</strong></div>
           <div class="ins-box"><small>OC Cost</small><strong style="color:var(--emerald)">$${(oc.cost || 0).toFixed(2)}</strong></div>
           <div class="ins-box"><small>Cache Hit</small><strong style="color:var(--cyan)">${oc.cacheHitRatio || 0}%</strong></div>
-          <div class="ins-box"><small>Tokens</small><strong>${((oc.totalTokens || 0) / 1000).toFixed(0)}k</strong></div>
-        </div>${sessions}`;
+          <div class="ins-box"><small>Tokens</small><strong style="color:#c4b5fd">${fmtTok(oc.totalTokens || 0)}</strong></div>
+        </div>
+        <div style="font-size:9.5px;font-weight:800;color:var(--amber);text-transform:uppercase;letter-spacing:0.06em;margin:4px 0 6px">Recent Sessions</div>
+        ${sessions}`;
       document.getElementById('inspector').classList.add('show');
     }
 
