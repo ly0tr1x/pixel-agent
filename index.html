@@ -2263,44 +2263,152 @@
       return /\b(error|bug|fall[oó]|fail|fix|arregl|roto|correg|crash|404|500)\b/i.test(text || '');
     }
 
-    // Real-data idle background dialogues between free agents (driven by board.jsonl history!)
-    const MOOD_LINES = [
-      ['Feeling chill today', 'Same, zero blockers!'],
-      ['Waiting on next ping', 'I am ready whenever'],
-      ['Tests still all green', 'Love when CI behaves'],
-      ['Clean PR queue today', 'Rare peaceful sprint!'],
+    // Real-data idle background dialogues: 100 varied back-and-forth office pairs
+    // dynamically driven by board.jsonl history + live cache/cost metrics!
+    const DLG_BUGS = [
+      ['Hit {n} bugs this run…', 'Ouch, glad it works now!'],
+      ['That bug fought back', 'You won though lol'],
+      ['Why did that return 500?', 'Edge case classic'],
+      ['Fixed it on try #{n}', 'Clean patch!'],
+      ['Thought my code broke CI', 'Turns out just a typo'],
+      ['Debugging {n} errors today', 'Coffee helps, trust me'],
+      ['That stack trace was wild', 'At least tests caught it'],
+      ['One null check saved us', 'Always check null!'],
+      ['Almost reverted the commit', 'Good call checking logs'],
+      ['Weird race condition fixed', 'Those are the worst'],
+      ['Logs finally stopped yelling', 'Sweet silence'],
+      ['Zero 404s left, I hope', 'Fingers crossed!'],
+      ['Found the sneaky bug!', 'Frame it on the wall'],
+      ['My brain hurts after that fix', 'Take a quick breather'],
+      ['How did that pass before?', 'Magic, probably'],
     ];
+    const DLG_WINS = [
+      ['Wrapped: {task}', 'Nice work {peer}!'],
+      ['Marked {task} [done]', 'Clean ship!'],
+      ['Finally finished {task}', 'Looked awesome!'],
+      ['All green on {task}', 'Love to see it'],
+      ['That task flew by', 'In the zone today!'],
+      ['Just shipped a clean diff', 'Minimal and crisp'],
+      ['Merged with zero conflicts', 'Teach me your ways'],
+      ['Refactor feels so clean', 'Future us thanks you'],
+      ['Deleted 120 dead lines', 'Best kind of commit'],
+      ['Tests green first try!', 'Wait, really?!'],
+      ['Docs updated too [done]', 'A true hero'],
+      ['No regressions spotted', 'Rock solid release'],
+      ['Build passed in seconds', 'Speedrun mode'],
+      ['Task closed, next!', 'Keep that streak going'],
+      ['Everything compiled first go', 'Buy a lottery ticket'],
+    ];
+    const DLG_METRICS = [
+      ['Cache hit is {hit}%!', 'Prompt cache is cooking'],
+      ['Saving tons at {hit}% hit', 'Heartbeat pays off'],
+      ['Cost only ${cost} so far', 'Budget looking happy'],
+      ['Cache still hot right now', 'Quick, ship more code'],
+      ['Token usage looks super lean', 'Zero wasted context'],
+      ['{count} msgs on the board!', 'Busy sprint today'],
+      ['That TTL bar is hypnotic', 'Keep it green!'],
+      ['Cache reads are flying', 'So much faster'],
+      ['Zero cold reloads yet', 'Streak is alive!'],
+      ['Context window feels roomy', 'Plenty of headroom'],
+      ['Stats chart looks crisp', 'Green bars > blue bars'],
+      ['Frontier savings add up fast', 'Smart routing wins'],
+    ];
+    const DLG_TESTS = [
+      ['Waiting on CI checks…', 'Still green on my end'],
+      ['PR looks super clean', 'Thanks for the review!'],
+      ['Lint passed, 0 warnings', 'Rare W'],
+      ['Typecheck took forever', 'At least it passed'],
+      ['Unit tests all green', 'Now try breaking it'],
+      ['Need one more test case', 'Check the empty state'],
+      ['Reviewing a tiny diff', 'Best kind of PR'],
+      ['Smoke test came back OK', 'Ready to deploy?'],
+      ['Rebased cleanly on main', 'No conflicts, nice!'],
+      ['Small commits are so nice', 'Easy to review too'],
+      ['Caught a flake in QA', 'Retry passed though'],
+      ['Snapshots matched pixel-1:1', 'Precision engineering'],
+      ['Coverage went up 4%', 'Solid improvement'],
+      ['Approved and ready to ship', 'Shipping it!'],
+    ];
+    const DLG_SWARM = [
+      ['Waiting for {peer} ping', 'I saw them typing'],
+      ['Board is super active today', 'Love the teamwork'],
+      ['Coordinator is on a roll', 'Clear specs help a lot'],
+      ['Who owns the next ticket?', 'Probably backend again'],
+      ['Mention me if blocked', 'Will do, thanks!'],
+      ['Sync meeting went fast', 'Short meetings rule'],
+      ['Handing off cleanly now', 'Picked it up, thanks!'],
+      ['Saw your note on the board', 'Glad it made sense'],
+      ['Swarm running smooth today', 'Zero chaos so far'],
+      ['Anyone need a quick check?', 'All good over here'],
+      ['Waiting on upstream merge', 'Same, almost there'],
+      ['Teamwork makes builds green', '100% facts'],
+    ];
+    const DLG_OFFICE = [
+      ['Feeling pretty chill today', 'Same, zero blockers!'],
+      ['Anyone want virtual coffee?', 'Always yes'],
+      ['Desk setup looks sharp', 'Dual monitors for life'],
+      ['Those neon screens pop', 'Feels like cyberpunk'],
+      ['Plant in the corner thriving', 'Better than real plants'],
+      ['Sliding doors feel smooth', 'Wait till they jam'],
+      ['Vending machine humming…', 'Wish it had espresso'],
+      ['Lo-fi beats hit different', 'Coding vibes max'],
+      ['Back hurting? Stretch!', 'Good reminder lol'],
+      ['Cleanest office on localhost', 'No rent either!'],
+      ['My robot chassis feels shiny', 'Fresh firmware vibes'],
+      ['Blinking LEDs = productivity', 'Science confirms it'],
+      ['Is it Friday yet?', 'Every day is sprint day'],
+      ['Taking a mental 2 seconds', 'You earned it'],
+      ['Brain running on 98% cache', 'Mine is on 2%'],
+      ['Nice avatar color btw', 'Thanks, custom paint!'],
+      ['Boardroom TV looks crisp', 'Needs movie night'],
+      ['Low battery? Plug in!', 'Charging via USB-C'],
+    ];
+    const DLG_IDLE = [
+      ['All quiet on the board', 'Enjoy the calm!'],
+      ['Ready for the next prompt', 'Standing by too'],
+      ['Just watching the grid glow', 'Very relaxing ngl'],
+      ['Nothing broken right now', 'Dont jinx it!'],
+      ['Refreshing git status…', 'Still clean!'],
+      ['Counting pixels on the floor', 'Found 14 teal tiles'],
+      ['Peaceful sprint moment', 'Rare treasure'],
+      ['Still zero merge conflicts', 'Knock on oak desk'],
+      ['Waiting for the boss human', 'They seem focused'],
+      ['Any side quests left?', 'Always a TODO somewhere'],
+      ['Checking old transcripts', 'Good memories there'],
+      ['Might reorganize the chairs', 'Try Editor mode!'],
+      ['Idle mode feels earned', 'We shipped a lot'],
+      ['Quiet before the next deploy', 'Eyes on the logs'],
+    ];
+
     function buildRealDialogue(a1, a2) {
       const a1Msgs = recentBoardEntries.filter((m) => m.agent === a1.data.id);
       const a1Errs = a1Msgs.filter((m) => isErrorOrFixMsg(m.text));
       const a1Done = a1Msgs.filter((m) => m.isDone);
-      if (a1Errs.length >= 2) {
-        return {
-          line1: `Hit ${a1Errs.length} bugs this run…`,
-          mood1: 'stressed',
-          line2: `Glad you fixed it!`,
-          mood2: 'calm',
-        };
+      const ct = liveData?.opencode?.costTokens || {};
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const fill = (s, task = '') => s
+        .replace('{n}', String(Math.max(1, a1Errs.length)))
+        .replace('{count}', String(a1Msgs.length || recentBoardEntries.length))
+        .replace('{hit}', (ct.cacheHitRatio || 0).toFixed(1))
+        .replace('{cost}', (ct.totalCost || 0).toFixed(2))
+        .replace('{peer}', `@${a1.data.id.slice(0, 10)}`)
+        .replace('{task}', task || 'last task');
+
+      const roll = Math.random();
+      if (a1Errs.length >= 1 && roll < 0.28) {
+        const [l1, l2] = pick(DLG_BUGS);
+        return { line1: fill(l1), mood1: 'stressed', line2: fill(l2), mood2: 'calm' };
       }
-      if (a1Done.length > 0) {
-        const snip = a1Done[a1Done.length - 1].text.replace(/@[\w-]+/g, '').replace(/\[done\]/gi, '').replace(/\s+/g, ' ').trim().slice(0, 19);
-        return {
-          line1: `Wrapped: ${snip || 'my last task'}`,
-          mood1: 'happy',
-          line2: `Nice work @${a1.data.id.slice(0, 8)}!`,
-          mood2: 'calm',
-        };
+      if (a1Done.length > 0 && roll < 0.56) {
+        const snip = a1Done[a1Done.length - 1].text.replace(/@[\w-]+/g, '').replace(/\[done\]/gi, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+        const [l1, l2] = pick(DLG_WINS);
+        return { line1: fill(l1, snip), mood1: 'happy', line2: fill(l2, snip), mood2: 'calm' };
       }
-      if (a1Msgs.length > 0) {
-        return {
-          line1: `${a1Msgs.length} updates sent today`,
-          mood1: 'calm',
-          line2: `Saw them on the board!`,
-          mood2: 'calm',
-        };
-      }
-      const pair = MOOD_LINES[Math.floor(Math.random() * MOOD_LINES.length)];
-      return { line1: pair[0], mood1: 'calm', line2: pair[1], mood2: 'calm' };
+      const pools = [DLG_METRICS, DLG_TESTS, DLG_SWARM, DLG_OFFICE, DLG_IDLE];
+      const chosen = pick(pools);
+      const [l1, l2] = pick(chosen);
+      const mood1 = chosen === DLG_METRICS ? 'happy' : 'calm';
+      return { line1: fill(l1), mood1, line2: fill(l2), mood2: 'calm' };
     }
     setInterval(() => {
       if (replayActive || editorMode) return;
